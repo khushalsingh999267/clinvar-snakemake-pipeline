@@ -1,0 +1,18 @@
+# Driver environment: Snakemake plus the dev tools used for tests, linting and the DAG image.
+# Per-rule tool environments are in workflow/envs/ and are created by `snakemake --use-conda`.
+name: cvsm
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python=3.12.16
+  - snakemake-minimal=9.27.2
+  - pandas=3.1.1
+  - matplotlib-base=3.11.2
+  - jinja2=3.1.6
+  - pytest=9.2.0
+  - ruff=0.17.6
+  - graphviz
+  - samtools=1.25
+  - bcftools=1.25

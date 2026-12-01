@@ -1,0 +1,61 @@
+# Pipeline data and outputs (never committed; see data/README.md for how to fetch)
+/results/
+/resources/
+/data/*
+!/data/README.md
+.test/results/
+.test/resources/
+*.bam
+*.bai
+*.cram
+*.crai
+*.vcf
+*.vcf.gz
+*.vcf.gz.tbi
+*.vcf.gz.csi
+*.bcf
+*.fa
+*.fasta
+*.fai
+*.dict
+*.0123
+*.amb
+*.ann
+*.bwt.2bit.64
+*.pac
+*.fastq
+*.fq
+*.fastq.gz
+*.fq.gz
+*.bed
+*.bed.gz
+*.gtf
+*.gtf.gz
+# ...except the tiny committed test dataset
+!.test/data/*
+
+# Workflow / tool state
+.snakemake/
+*.part
+multiqc_data/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+build/
+dist/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local editor-assistant configuration (bracket globs keep the names out of plain-text search)
+.[c]laude/
+[C]LAUDE.md
+[Cc]laude*.md

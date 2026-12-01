@@ -1,0 +1,50 @@
+cff-version: 1.2.0
+message: "If you use this pipeline, please cite it as below, and cite the underlying tools and data (see references)."
+title: "clinvar-snakemake-pipeline: GIAB-benchmarked germline variant calling and ClinVar-based triage"
+type: software
+authors:
+  - family-names: Singh
+    given-names: Khushal
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/khushalsingh999267/clinvar-snakemake-pipeline"
+keywords:
+  - bioinformatics
+  - variant calling
+  - snakemake
+  - GIAB
+  - ClinVar
+  - benchmarking
+references:
+  - type: article
+    title: "An open resource for accurately benchmarking small variant and reference calls"
+    authors:
+      - family-names: Zook
+        given-names: Justin M.
+    journal: "Nature Biotechnology"
+    year: 2019
+    doi: 10.1038/s41587-019-0074-6
+  - type: article
+    title: "Best practices for benchmarking germline small-variant calls in human genomes"
+    authors:
+      - family-names: Krusche
+        given-names: Peter
+    journal: "Nature Biotechnology"
+    year: 2019
+    doi: 10.1038/s41587-019-0054-x
+  - type: article
+    title: "Standards and guidelines for the interpretation of sequence variants"
+    authors:
+      - family-names: Richards
+        given-names: Sue
+    journal: "Genetics in Medicine"
+    year: 2015
+    doi: 10.1038/gim.2015.30
+  - type: article
+    title: "Sustainable data analysis with Snakemake"
+    authors:
+      - family-names: Mölder
+        given-names: Felix
+    journal: "F1000Research"
+    year: 2021
+    doi: 10.12688/f1000research.29032.2
