@@ -1,0 +1,24 @@
+"""Germline variant calling, GIAB benchmarking and ClinVar-based interpretation (one contig)."""
+
+from snakemake.utils import min_version
+
+min_version("9.0")
+
+
+configfile: "config/config.yaml"
+
+
+include: "rules/common.smk"
+include: "rules/data.smk"
+include: "rules/align.smk"
+include: "rules/call.smk"
+include: "rules/benchmark.smk"
+include: "rules/annotate.smk"
+include: "rules/report.smk"
+
+
+rule all:
+    input:
+        f"{OUT}/report/report.html",
+        f"{OUT}/qc/multiqc_report.html",
+        f"{OUT}/runlog/rule_resources.tsv",
