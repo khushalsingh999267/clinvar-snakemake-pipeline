@@ -1,0 +1,91 @@
+# Full run: HG002, GRCh38 chr20, ~12x 2x250 Illumina reads.
+# Every URL below was checked by hand; see data/README.md for provenance notes and checksums.
+# GIAB reads and truth files use GIAB's AWS Open Data mirror (giab.s3.amazonaws.com, same paths
+# as ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab); it streamed ~200x faster in testing.
+# Stratifications v3.6 are only on the NCBI FTP.
+# md5: values are verified after download (fetch.py fails on mismatch). null = not verified.
+
+sample: HG002
+contig: chr20
+outdir: results
+resources: resources
+
+reference:
+  # UCSC hg38 chr20 (identical sequence to GRCh38 chr20; soft-masked, which bwa-mem2 ignores).
+  source: https://hgdownload.soe.ucsc.edu/goldenPath/hg38/chromosomes/chr20.fa.gz
+  md5: 1d42fbb5014b165373aca053f4f24061  # from UCSC md5sum.txt
+
+reads:
+  # remote_bam: stream chr20 from GIAB's GRCh38 novoalign BAM (2x250, ~70x on chr20),
+  # subsample read pairs by name hash, and convert back to FASTQ for realignment.
+  mode: remote_bam
+  bam: https://giab.s3.amazonaws.com/data/AshkenazimTrio/HG002_NA24385_son/NIST_Illumina_2x250bps/novoalign_bams/HG002.GRCh38.2x250.bam
+  # samtools view -s SEED.FRACTION: 18.0M chr20 reads x 250 bp / 64.4 Mb = ~70x, so 0.172 -> ~12x
+  subsample: 42.172
+  read_group: "@RG\\tID:HG002_2x250\\tSM:HG002\\tPL:ILLUMINA\\tLB:HG002_2x250"
+
+truth:
+  label: "HG002 NISTv4.2.1 (GRCh38)"
+  vcf:
+    source: https://giab.s3.amazonaws.com/release/AshkenazimTrio/HG002_NA24385_son/NISTv4.2.1/GRCh38/HG002_GRCh38_1_22_v4.2.1_benchmark.vcf.gz
+    md5: null
+  bed:
+    source: https://giab.s3.amazonaws.com/release/AshkenazimTrio/HG002_NA24385_son/NISTv4.2.1/GRCh38/HG002_GRCh38_1_22_v4.2.1_benchmark_noinconsistent.bed
+    md5: null
+
+# GIAB genome stratifications v3.6 (GRCh38). md5 values from GRCh38-genome-stratifications-md5s.txt.
+stratifications:
+  base: https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/genome-stratifications/v3.6/GRCh38@all
+  sets:
+    all_difficult: {path: Union/GRCh38_alldifficultregions.bed.gz, md5: 55a6b84934fcea76eebf38fd94503f9b}
+    not_in_all_difficult: {path: Union/GRCh38_notinalldifficultregions.bed.gz, md5: 562ebfd3b3994ae50c3d162d96c66e94}
+    low_mappability: {path: Mappability/GRCh38_lowmappabilityall.bed.gz, md5: 8a78766bb99abf1d25a5b307d49a0324}
+    segdups: {path: SegmentalDuplications/GRCh38_segdups.bed.gz, md5: 72ec3f7db18ef9318c64b1df271703fe}
+    tandem_repeats_homopolymers: {path: LowComplexity/GRCh38_AllTandemRepeatsandHomopolymers_slop5.bed.gz, md5: 05a302a437da3f3514106d3eedd62696}
+    homopolymers_ge7bp: {path: LowComplexity/GRCh38_AllHomopolymers_ge7bp_imperfectge11bp_slop5.bed.gz, md5: e4ff8193cf3a1f87b3f75b11d1bfc6d7}
+    gc_lt15: {path: GCcontent/GRCh38_gc15_slop50.bed.gz, md5: dc95def3a3a312ad4df970ff4e9d0928}
+    gc_75to80: {path: GCcontent/GRCh38_gc75to80_slop50.bed.gz, md5: cb7b4484ef065a695449f20efb654ffc}
+
+clinvar:
+  # Dated weekly archive (stable path) rather than the moving clinvar.vcf.gz symlink.
+  source: https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/archive_2.0/2026/clinvar_20261122.vcf.gz
+  md5: null
+  contig: "20"  # ClinVar uses Ensembl-style contig names
+
+annotation:
+  # Ensembl gene models restricted to chr20; a local SnpEff database is built from them so the
+  # multi-GB prebuilt SnpEff GRCh38 database is never downloaded.
+  gtf:
+    source: https://ftp.ensembl.org/pub/release-116/gtf/homo_sapiens/Homo_sapiens.GRCh38.116.chr.gtf.gz
+    md5: null
+  gtf_contig: "20"
+  snpeff_genome: GRCh38_chr20_ens116
+
+gnomad:
+  # Remote tabix queries on the gnomAD v4.1 genomes chr20 sites VCF, for candidate variants only
+  # (SnpEff HIGH/MODERATE or ClinVar-matched). Nothing is downloaded in bulk.
+  enabled: true
+  source: https://storage.googleapis.com/gcp-public-data--gnomad/release/4.1/vcf/genomes/gnomad.genomes.v4.1.sites.chr20.vcf.bgz
+  af_field: gnomAD_AF_grpmax
+
+callers: [bcftools, gatk]
+primary_caller: gatk
+scatter: 8
+
+threads:
+  align: 6
+  fastp: 4
+  happy: 4
+
+filters:
+  bcftools: "QUAL<20 || INFO/DP<5"
+  gatk_snp: "QD<2.0 || FS>60.0 || MQ<40.0 || SOR>3.0 || MQRankSum<-12.5 || ReadPosRankSum<-8.0"
+  gatk_indel: "QD<2.0 || FS>200.0 || SOR>10.0 || ReadPosRankSum<-20.0"
+
+prioritisation:
+  min_qual: 30
+  min_dp: 8
+  min_gq: 20
+  rare_af: 0.001
+  bs1_af: 0.01
+  ba1_af: 0.05
