@@ -1,0 +1,65 @@
+# Tiny end-to-end run for CI and reviewers (~400 kb window of chr20, ~12x, a few MB in total).
+# All inputs live in .test/data and were produced by scripts/make_test_data.sh.
+
+sample: HG002
+contig: chr20
+outdir: .test/results
+resources: .test/resources
+
+reference:
+  source: .test/data/ref.fa.gz
+  md5: null
+
+reads:
+  mode: fastq
+  r1: .test/data/reads_R1.fastq.gz
+  r2: .test/data/reads_R2.fastq.gz
+  read_group: "@RG\\tID:HG002_2x250\\tSM:HG002\\tPL:ILLUMINA\\tLB:HG002_2x250"
+
+truth:
+  label: "HG002 NISTv4.2.1 (GRCh38), 400 kb test window"
+  vcf: {source: .test/data/truth.vcf.gz, md5: null}
+  bed: {source: .test/data/confident.bed, md5: null}
+
+stratifications:
+  base: ""
+  sets:
+    all_difficult: {path: .test/data/strat_GRCh38_alldifficultregions.bed.gz, md5: null}
+    not_in_all_difficult: {path: .test/data/strat_GRCh38_notinalldifficultregions.bed.gz, md5: null}
+    low_mappability: {path: .test/data/strat_GRCh38_lowmappabilityall.bed.gz, md5: null}
+    tandem_repeats_homopolymers: {path: .test/data/strat_GRCh38_AllTandemRepeatsandHomopolymers_slop5.bed.gz, md5: null}
+
+clinvar:
+  source: .test/data/clinvar.vcf.gz
+  md5: null
+  contig: "20"
+
+annotation:
+  gtf: {source: .test/data/genes.gtf.gz, md5: null}
+  gtf_contig: "20"
+  snpeff_genome: GRCh38_chr20_ens116_test
+
+gnomad:
+  enabled: false
+
+callers: [bcftools]
+primary_caller: bcftools
+scatter: 2
+
+threads:
+  align: 2
+  fastp: 2
+  happy: 2
+
+filters:
+  bcftools: "QUAL<20 || INFO/DP<5"
+  gatk_snp: "QD<2.0 || FS>60.0 || MQ<40.0 || SOR>3.0 || MQRankSum<-12.5 || ReadPosRankSum<-8.0"
+  gatk_indel: "QD<2.0 || FS>200.0 || SOR>10.0 || ReadPosRankSum<-20.0"
+
+prioritisation:
+  min_qual: 30
+  min_dp: 8
+  min_gq: 20
+  rare_af: 0.001
+  bs1_af: 0.01
+  ba1_af: 0.05
