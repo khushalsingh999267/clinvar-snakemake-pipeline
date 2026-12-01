@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<style>
+  :root {
+    --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --muted: #8a8984;
+    --rule: #e4e3df; --accent: #2a78d6; --warn-bg: #fff6e0; --warn-ink: #6b4a00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7;
+            --muted: #8f8e88; --rule: #383835; --accent: #3987e5; --warn-bg: #2b2410;
+            --warn-ink: #f3d38a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+         font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 40px 0 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
+  h3 { font-size: 15px; margin: 22px 0 6px; }
+  p, li { color: var(--ink-2); max-width: 75ch; }
+  .muted { color: var(--muted); font-size: 13px; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 14px 0 0; font-size: 13px; }
+  nav a { color: var(--accent); text-decoration: none; }
+  .notice { background: var(--warn-bg); color: var(--warn-ink); padding: 10px 14px;
+            border-radius: 6px; font-size: 13.5px; margin: 16px 0; }
+  .fig { background: #fcfcfb; border: 1px solid var(--rule); border-radius: 8px;
+         padding: 10px; margin: 10px 0; overflow-x: auto; }
+  .fig img { max-width: 100%; height: auto; display: block; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+  .scroll { overflow-x: auto; }
+  table.tbl { border-collapse: collapse; font-size: 13px; margin: 6px 0 10px;
+              font-variant-numeric: tabular-nums; }
+  table.tbl th, table.tbl td { padding: 4px 10px; border-bottom: 1px solid var(--rule);
+                               text-align: right; white-space: nowrap; }
+  table.tbl th { color: var(--ink-2); font-weight: 600; text-align: right; }
+  table.tbl td:first-child, table.tbl th:first-child { text-align: left; }
+  details > summary { cursor: pointer; color: var(--accent); font-size: 13.5px; margin: 6px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>{{ title }}</h1>
+<p class="muted">Generated {{ generated }} &middot; sample {{ inp.sample }} &middot; region {{ inp.region }}
+  &middot; callers: {{ inp.callers.keys()|join(", ") }} (primary: {{ inp.primary_caller }})</p>
+<div class="notice">Research and portfolio use only. The prioritisation below is a transparent,
+  rule-based triage filter inspired by ACMG/AMP evidence codes. It is <strong>not</strong> a clinical
+  classification and must not be used for patient care.</div>
+<nav>
+  <a href="#qc">Read &amp; alignment QC</a><a href="#bench">Benchmark</a>
+  <a href="#strat">Stratified performance</a><a href="#types">Variant types</a>
+  <a href="#prio">Prioritised variants</a><a href="#errors">FP / FN analysis</a>
+  <a href="#prov">Settings &amp; versions</a>
+</nav>
+
+<h2 id="qc">Read &amp; alignment QC</h2>
+<div class="grid">
+  <div class="scroll">{{ align_table|safe }}</div>
+  <div class="fig"><img alt="Cumulative coverage" src="data:image/png;base64,{{ figures.coverage }}"></div>
+</div>
+<div class="fig"><img alt="Insert size distribution" src="data:image/png;base64,{{ figures.insert }}"></div>
+<p class="muted">Full per-tool QC (fastp, samtools, mosdepth, bcftools stats) is in the MultiQC report.</p>
+
+<h2 id="bench">Benchmark against GIAB truth (PASS calls, confident regions)</h2>
+<p>hap.py comparison of each caller against the GIAB {{ settings.get("truth_label", "truth set") }} within the
+  high-confidence BED. Recall uses truth-side counts, precision uses query-side counts.</p>
+<div class="scroll">{{ headline_table|safe }}</div>
+<div class="fig"><img alt="Recall, precision and F1 per caller" src="data:image/png;base64,{{ figures.benchmark }}"></div>
+<details><summary>All hap.py summary rows (ALL and PASS filters)</summary>
+  <div class="scroll">{{ summary_all|safe }}</div></details>
+
+<h2 id="strat">Stratified performance</h2>
+<p>GIAB genome stratifications show where performance drops: low-mappability regions,
+  segmental duplications, tandem repeats/homopolymers and GC extremes.</p>
+{% if figures.strat_recall %}
+<div class="fig"><img alt="Recall by stratification" src="data:image/png;base64,{{ figures.strat_recall }}"></div>
+<div class="fig"><img alt="Precision by stratification" src="data:image/png;base64,{{ figures.strat_precision }}"></div>
+{% endif %}
+<details><summary>Stratification table</summary><div class="scroll">{{ strat_table|safe }}</div></details>
+
+<h2 id="types">Variant type breakdown</h2>
+<div class="scroll">{{ call_stats|safe }}</div>
+<div class="grid">
+  <div class="fig"><img alt="Variant types per caller" src="data:image/png;base64,{{ figures.types }}"></div>
+  {% if figures.indels %}<div class="fig"><img alt="Indel sizes" src="data:image/png;base64,{{ figures.indels }}"></div>{% endif %}
+</div>
+<div class="grid">
+  <div><h3>Counts by type</h3><div class="scroll">{{ type_counts|safe }}</div></div>
+  <div><h3>SnpEff impact (primary caller, PASS)</h3><div class="scroll">{{ impact_table|safe }}</div></div>
+</div>
+
+<h2 id="prio">Prioritised variants ({{ inp.primary_caller }})</h2>
+<p>Rules (full detail in docs/METHODS.md): variants failing QC thresholds or with population
+  AF above the BA1 cut-off are not prioritised. Tier 1 = ClinVar pathogenic/likely pathogenic with
+  at least one review star; Tier 2 = predicted loss-of-function (SnpEff HIGH) that is rare or has
+  no AF; Tier 3 = rare MODERATE-impact or unstarred ClinVar P/LP.</p>
+<div class="grid">
+  <div class="scroll">{{ tier_table|safe }}</div>
+  <div><h3>ClinVar matches ({{ n_clinvar }})</h3><div class="scroll">{{ clinvar_sig|safe }}</div></div>
+</div>
+<h3>Shortlist: tiers 1-3 ({{ n_shortlist }} variants{% if n_shortlist > 200 %}, first 200 shown{% endif %})</h3>
+<div class="scroll">{{ shortlist|safe }}</div>
+
+<h2 id="errors">False positive / false negative analysis</h2>
+<p>Each FP and FN from hap.py is classified by kind (wrong genotype/allele at a true site vs. an
+  entirely missed or spurious call), by indel size, and by stratification. "Share of confident
+  region" is the fraction of benchmarked bases inside each stratum; errors far to the right of the
+  grey tick are concentrated in that kind of sequence.</p>
+{% for e in errors %}
+<h3>{{ e.caller }}</h3>
+{% if e.figure %}<div class="fig"><img alt="Error enrichment by stratum for {{ e.caller }}" src="data:image/png;base64,{{ e.figure }}"></div>{% endif %}
+<div class="grid">
+  <div><h3>By kind</h3><div class="scroll">{{ e.by_kind|safe }}</div></div>
+  <div><h3>By size</h3><div class="scroll">{{ e.by_size|safe }}</div></div>
+</div>
+<details><summary>By stratum (table)</summary><div class="scroll">{{ e.by_stratum|safe }}</div></details>
+<details><summary>Example errors</summary><div class="scroll">{{ e.examples|safe }}</div></details>
+{% endfor %}
+
+<h2 id="prov">Settings &amp; versions</h2>
+<div class="grid">
+  <div class="scroll"><table class="tbl"><tr><th>Setting</th><th>Value</th></tr>
+  {% for k, v in settings.items() %}<tr><td>{{ k }}</td><td>{{ v }}</td></tr>{% endfor %}</table></div>
+  <div class="scroll">{{ versions|safe }}</div>
+</div>
+</main>
+</body>
+</html>
