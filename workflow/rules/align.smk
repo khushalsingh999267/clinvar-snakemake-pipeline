@@ -52,8 +52,12 @@ else:
         output:
             r1=f"{OUT}/reads/{SAMPLE}_R1.fastq.gz",
             r2=f"{OUT}/reads/{SAMPLE}_R2.fastq.gz",
+        log:
+            f"{LOGS}/fetch_reads.log",
+        conda:
+            f"{ENVS}/align.yaml"
         shell:
-            "cp {input.r1} {output.r1} && cp {input.r2} {output.r2}"
+            "(cp {input.r1} {output.r1} && cp {input.r2} {output.r2}) 2> {log}"
 
 
 rule fastp:
@@ -114,11 +118,13 @@ rule samtools_stats:
     output:
         stats=f"{OUT}/qc/samtools/{SAMPLE}.stats.txt",
         flagstat=f"{OUT}/qc/samtools/{SAMPLE}.flagstat.txt",
+    log:
+        f"{LOGS}/samtools_stats.log",
     conda:
         f"{ENVS}/align.yaml"
     shell:
-        "samtools stats -r {input.fa} {input.bam} > {output.stats} "
-        "&& samtools flagstat {input.bam} > {output.flagstat}"
+        "(samtools stats -r {input.fa} {input.bam} > {output.stats} "
+        "&& samtools flagstat {input.bam} > {output.flagstat}) 2> {log}"
 
 
 rule mosdepth:
@@ -129,9 +135,11 @@ rule mosdepth:
         summary=f"{OUT}/qc/mosdepth/{SAMPLE}.mosdepth.summary.txt",
         dist=f"{OUT}/qc/mosdepth/{SAMPLE}.mosdepth.global.dist.txt",
     params:
-        prefix=f"{OUT}/qc/mosdepth/{SAMPLE}",
+        prefix=lambda wc, output: output.summary.removesuffix(".mosdepth.summary.txt"),
+    log:
+        f"{LOGS}/mosdepth.log",
     threads: 2
     conda:
         f"{ENVS}/mosdepth.yaml"
     shell:
-        "mosdepth -n --fast-mode -t {threads} {params.prefix} {input.bam}"
+        "mosdepth -n --fast-mode -t {threads} {params.prefix} {input.bam} 2> {log}"

@@ -43,8 +43,11 @@ rule errors:
     params:
         prefix=f"{OUT}/benchmark/{{caller}}/errors",
         strata=lambda wc, input: " ".join(f"{n}={p}" for n, p in zip(STRATA, input.strata)),
+        py=PY,
+    log:
+        f"{LOGS}/errors/{{caller}}.log",
     conda:
         f"{ENVS}/python.yaml"
     shell:
-        "{PY} errors --happy-vcf {input.vcf} --conf-bed {input.bed} "
-        "--strata {params.strata} --out-prefix {params.prefix}"
+        "{params.py} errors --happy-vcf {input.vcf} --conf-bed {input.bed} "
+        "--strata {params.strata} --out-prefix {params.prefix} 2> {log}"

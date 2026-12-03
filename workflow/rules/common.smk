@@ -58,4 +58,16 @@ wildcard_constraints:
 
 
 def thresholds_json():
+    """Prioritisation thresholds from the config as a JSON string for the CLI."""
     return json.dumps(config.get("prioritisation", {}))
+
+
+def filter_expr(caller):
+    """bcftools filter arguments implementing each caller's soft filter."""
+    f = config["filters"]
+    if caller == "bcftools":
+        return f"-s LowQual -e '{f['bcftools']}'"
+    return (
+        f"-s GATKHard -e '(TYPE=\"snp\" && ({f['gatk_snp']})) || "
+        f"(TYPE!=\"snp\" && ({f['gatk_indel']}))'"
+    )

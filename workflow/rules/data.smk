@@ -9,13 +9,14 @@ rule download:
     params:
         src=lambda wc: DOWNLOADS[wc.dl]["source"],
         md5=lambda wc: DOWNLOADS[wc.dl].get("md5") or "null",
+        fetch=f"{SCRIPTS}/fetch.py",
     log:
         f"{LOGS}/download/{{dl}}.log",
     retries: 2
     conda:
         f"{ENVS}/python.yaml"
     shell:
-        "python {SCRIPTS}/fetch.py '{params.src}' {output.f} --md5 {params.md5} "
+        "python {params.fetch} '{params.src}' {output.f} --md5 {params.md5} "
         "> {output.md5} 2> {log}"
 
 
@@ -58,21 +59,13 @@ rule scatter_regions:
     output:
         expand(f"{RES}/ref/chunks/{{chunk}}.bed", chunk=CHUNKS),
     params:
-        n=NCHUNKS,
         contig=CONTIG,
-    run:
-        length = None
-        with open(input[0]) as fh:
-            for line in fh:
-                name, ln = line.split("\t")[:2]
-                if name == params.contig:
-                    length = int(ln)
-        if length is None:
-            raise ValueError(f"{params.contig} not in {input[0]}")
-        step = -(-length // params.n)
-        for i, path in enumerate(output):
-            start, end = i * step, min((i + 1) * step, length)
-            Path(path).write_text(f"{params.contig}\t{start}\t{end}\n")
+    log:
+        f"{LOGS}/scatter_regions.log",
+    conda:
+        f"{ENVS}/python.yaml"
+    script:
+        "../scripts/scatter_regions.py"
 
 
 rule truth_set:
@@ -102,8 +95,12 @@ rule stratification:
         f"{RES}/strata/{{stratum}}.bed",
     params:
         contig=CONTIG,
+    log:
+        f"{LOGS}/stratification/{{stratum}}.log",
+    conda:
+        f"{ENVS}/bcftools.yaml"
     shell:
-        "gzip -cdf {input} | awk -v c={params.contig} '$1==c' > {output}"
+        "(gzip -cdf {input} | awk -v c={params.contig} '$1==c' > {output}) 2> {log}"
 
 
 rule stratification_tsv:
@@ -112,10 +109,14 @@ rule stratification_tsv:
         expand(f"{RES}/strata/{{stratum}}.bed", stratum=STRATA),
     output:
         f"{RES}/strata/strata.tsv",
-    run:
-        with open(output[0], "w") as fh:
-            for name, path in zip(STRATA, input):
-                fh.write(f"{name}\t{Path(path).resolve()}\n")
+    params:
+        names=STRATA,
+    log:
+        f"{LOGS}/stratification_tsv.log",
+    conda:
+        f"{ENVS}/python.yaml"
+    script:
+        "../scripts/strata_tsv.py"
 
 
 rule clinvar:
@@ -142,8 +143,8 @@ rule clinvar:
         "(gzip -cd {input.vcf} "
         "| awk -v s={params.src} -v c={params.contig} "
         "-v len=$(awk -v c={params.contig} '$1==c{{print $2}}' {input.fai}) "
-        "'BEGIN{{OFS=\"\t\"}} /^#CHROM/{{print \"##contig=<ID=\" c \",length=\" len \">\"}} "
-        "/^#/{{print; next}} $1==s{{$1=c; print}}' "
+        "'BEGIN{{OFS=\"\t\"}} index($0, \"#CHROM\")==1{{print \"##contig=<ID=\" c \",length=\" len \">\"}} "
+        "index($0, \"#\")==1{{print; next}} $1==s{{$1=c; print}}' "
         "| bcftools norm -f {input.fa} -c x -m -any -Ou "
         "| bcftools sort -Oz -o {output.vcf} --write-index=tbi) 2> {log}"
 
@@ -160,7 +161,7 @@ rule snpeff_db:
         genome=config["annotation"]["snpeff_genome"],
         src=config["annotation"]["gtf_contig"],
         contig=CONTIG,
-        dir=f"{RES}/snpeff",
+        dir=lambda wc, output: str(Path(output.config).parent),
     log:
         f"{LOGS}/snpeff_db.log",
     benchmark:

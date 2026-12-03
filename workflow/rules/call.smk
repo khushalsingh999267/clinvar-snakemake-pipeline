@@ -47,16 +47,6 @@ rule call_gatk:
         "--native-pair-hmm-threads 1 > {log} 2>&1"
 
 
-def _filter_expr(caller):
-    f = config["filters"]
-    if caller == "bcftools":
-        return f"-s LowQual -e '{f['bcftools']}'"
-    return (
-        f"-s GATKHard -e '(TYPE=\"snp\" && ({f['gatk_snp']})) || "
-        f"(TYPE!=\"snp\" && ({f['gatk_indel']}))'"
-    )
-
-
 rule gather_calls:
     """Concatenate chunks, split multi-allelics, left-align, drop boundary duplicates, soft-filter."""
     input:
@@ -66,7 +56,7 @@ rule gather_calls:
         vcf=f"{OUT}/calls/{{caller}}/{SAMPLE}.vcf.gz",
         tbi=f"{OUT}/calls/{{caller}}/{SAMPLE}.vcf.gz.tbi",
     params:
-        filt=lambda wc: _filter_expr(wc.caller),
+        filt=lambda wc: filter_expr(wc.caller),
     log:
         f"{LOGS}/gather_calls/{{caller}}.log",
     conda:
@@ -85,7 +75,9 @@ rule bcftools_stats:
         fa=f"{RES}/ref/ref.fa",
     output:
         f"{OUT}/qc/bcftools/{{caller}}.stats.txt",
+    log:
+        f"{LOGS}/bcftools_stats/{{caller}}.log",
     conda:
         f"{ENVS}/bcftools.yaml"
     shell:
-        "bcftools stats -f PASS -F {input.fa} -s - {input.vcf} > {output}"
+        "bcftools stats -f PASS -F {input.fa} -s - {input.vcf} > {output} 2> {log}"

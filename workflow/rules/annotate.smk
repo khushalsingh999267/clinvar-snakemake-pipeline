@@ -13,6 +13,8 @@ rule snpeff:
         tbi=temp(f"{OUT}/annotate/{{caller}}/snpeff.vcf.gz.tbi"),
         csv=f"{OUT}/qc/snpeff/{{caller}}.snpeff.csv",
         html=f"{OUT}/qc/snpeff/{{caller}}.snpeff.html",
+    params:
+        genome=GENOME,
     log:
         f"{LOGS}/snpeff/{{caller}}.log",
     benchmark:
@@ -21,7 +23,7 @@ rule snpeff:
         f"{ENVS}/snpeff.yaml"
     shell:
         "(snpEff -Xmx4g ann -c {input.config} -csvStats {output.csv} -stats {output.html} "
-        "-hgvs -canon {GENOME} {input.vcf} | bgzip -c > {output.vcf} "
+        "-hgvs -canon {params.genome} {input.vcf} | bgzip -c > {output.vcf} "
         "&& tabix -p vcf {output.vcf}) 2> {log}"
 
 
@@ -97,8 +99,12 @@ else:
             vcf=rules.clinvar_annotate.output.vcf,
         output:
             vcf=f"{OUT}/annotate/{{caller}}/annotated.vcf.gz",
+        log:
+            f"{LOGS}/gnomad/{{caller}}.log",
+        conda:
+            f"{ENVS}/bcftools.yaml"
         shell:
-            "cp {input.vcf} {output.vcf} && cp {input.vcf}.tbi {output.vcf}.tbi"
+            "(cp {input.vcf} {output.vcf} && cp {input.vcf}.tbi {output.vcf}.tbi) 2> {log}"
 
 
 rule variant_table:
@@ -108,10 +114,15 @@ rule variant_table:
         f"{OUT}/annotate/{{caller}}/variants.tsv",
     params:
         af=config.get("gnomad", {}).get("af_field", "gnomAD_AF_grpmax"),
+        sample=SAMPLE,
+        py=PY,
+    log:
+        f"{LOGS}/variant_table/{{caller}}.log",
     conda:
         f"{ENVS}/python.yaml"
     shell:
-        "{PY} table --vcf {input} --sample {SAMPLE} --af-field {params.af} --out {output}"
+        "{params.py} table --vcf {input} --sample {params.sample} --af-field {params.af} "
+        "--out {output} 2> {log}"
 
 
 rule prioritise:
@@ -121,7 +132,11 @@ rule prioritise:
         f"{OUT}/prioritise/{{caller}}/prioritised.tsv",
     params:
         t=thresholds_json(),
+        py=PY,
+    log:
+        f"{LOGS}/prioritise/{{caller}}.log",
     conda:
         f"{ENVS}/python.yaml"
     shell:
-        "{PY} prioritise --variants {input} --thresholds '{params.t}' --out {output}"
+        "{params.py} prioritise --variants {input} --thresholds '{params.t}' --out {output} "
+        "2> {log}"

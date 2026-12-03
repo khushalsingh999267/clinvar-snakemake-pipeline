@@ -12,7 +12,7 @@ rule multiqc:
     output:
         f"{OUT}/qc/multiqc_report.html",
     params:
-        dir=f"{OUT}/qc",
+        dir=lambda wc, output: str(Path(output[0]).parent),
     log:
         f"{LOGS}/multiqc.log",
     conda:
@@ -69,7 +69,10 @@ rule runlog:
         f"{OUT}/runlog/rule_resources.tsv",
     params:
         bench=BENCH,
+        py=PY,
+    log:
+        f"{LOGS}/runlog.log",
     conda:
         f"{ENVS}/python.yaml"
     shell:
-        "{PY} runlog --bench-dir {params.bench} --out {output}"
+        "{params.py} runlog --bench-dir {params.bench} --out {output} 2> {log}"
