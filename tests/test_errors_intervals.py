@@ -1,6 +1,6 @@
 import pytest
 
-from cvpipe.errors import collect_errors, size_bin, summarise_errors
+from cvpipe.errors import benchmark_status, collect_errors, size_bin, summarise_errors
 from cvpipe.intervals import IntervalIndex
 
 
@@ -60,3 +60,29 @@ def test_summarise_errors_empty():
 
     tables = summarise_errors(pd.DataFrame(), ["x"])
     assert all(t.empty for t in tables.values())
+
+
+FILTERED_HAPPY = """##fileformat=VCFv4.1
+##contig=<ID=chr20,length=1000>
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	TRUTH	QUERY
+chr20	10	.	A	G	.	LowQual	.	GT:BD:BK:BVT:BLT	0/1:TP:gm:SNP:het	0/1:TP:gm:SNP:het
+chr20	30	.	G	C	.	LowQual	.	GT:BD:BK:BVT:BLT	.:.:.:NOCALL:nocall	0/1:FP:.:SNP:het
+chr20	50	.	G	C	.	PASS	.	GT:BD:BK:BVT:BLT	.:.:.:NOCALL:nocall	0/1:FP:.:SNP:het
+"""
+
+
+def test_collect_errors_pass_only(tmp_path):
+    p = tmp_path / "f.vcf"
+    p.write_text(FILTERED_HAPPY)
+    errs = collect_errors(p)
+    got = sorted(zip(errs["pos"], errs["decision"], errs["kind"], strict=True))
+    assert got == [(10, "FN", "FN_filtered"), (50, "FP", "FP_no_truth_variant")]
+    all_calls = collect_errors(p, pass_only=False)
+    assert sorted(all_calls["pos"]) == [30, 50]  # filtered TP is a TP; filtered FP counts
+
+
+def test_benchmark_status(tmp_path):
+    p = tmp_path / "f.vcf"
+    p.write_text(FILTERED_HAPPY)
+    got = benchmark_status(p, {("chr20", 10), ("chr20", 50), ("chr20", 99)})
+    assert got == {("chr20", 10): "TP (filtered)", ("chr20", 50): "FP"}

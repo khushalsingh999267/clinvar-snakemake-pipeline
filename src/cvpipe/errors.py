@@ -5,6 +5,10 @@ hap.py writes a two-sample VCF (``TRUTH`` and ``QUERY``) where ``FORMAT/BD`` is 
 lm = local match, miss = no match), ``FORMAT/BVT`` the variant type and ``FORMAT/BLT`` the
 genotype class. This module flattens the errors into a table and annotates each one with
 the genome stratifications it falls in, so the report can explain *where* errors occur.
+
+hap.py copies the query's FILTER into the FILTER column. With ``pass_only`` (the default, to
+match the PASS rows reported as headline metrics), filtered query records are ignored and a
+truth variant whose only match is a filtered call is counted as ``FN_filtered``.
 """
 
 from __future__ import annotations
@@ -19,6 +23,11 @@ from cvpipe.vcf import indel_length, iter_vcf, variant_type
 ERROR_CLASSES = ("FP", "FN")
 
 
+def _is_pass(filters: tuple[str, ...]) -> bool:
+    """Return True for an unfiltered record (``PASS`` or ``.``)."""
+    return all(f in ("PASS", ".", "") for f in filters)
+
+
 def _error_kind(decision: str, bk: str) -> str:
     """Name the error: a genotype/allele mismatch is distinct from a wholly missed or extra call."""
     if decision == "FP" and bk in ("am", "gm"):
@@ -28,6 +37,29 @@ def _error_kind(decision: str, bk: str) -> str:
     if decision == "FP":
         return "FP_no_truth_variant"
     return "FN_not_called"
+
+
+def benchmark_status(
+    happy_vcf: str | Path, sites: set[tuple[str, int]]
+) -> dict[tuple[str, int], str]:
+    """Look up how hap.py scored the query call at each ``(chrom, pos)`` site.
+
+    Returns ``TP``, ``FP``, ``outside confident regions`` (hap.py ``UNK``) or, when the call
+    was filtered, the decision suffixed with ``(filtered)``. Sites hap.py did not report
+    (for example calls left out after normalisation) are absent from the result.
+    """
+    labels = {"TP": "TP", "FP": "FP", "UNK": "outside confident regions"}
+    out: dict[tuple[str, int], str] = {}
+    for rec in iter_vcf(happy_vcf):
+        key = (rec.chrom, rec.pos)
+        if key not in sites or key in out:
+            continue
+        decision = rec.samples.get("QUERY", {}).get("BD", ".")
+        if decision not in labels:
+            continue
+        label = labels[decision]
+        out[key] = label if _is_pass(rec.filters) else f"{label} (filtered)"
+    return out
 
 
 def size_bin(length: int) -> str:
@@ -47,6 +79,7 @@ def size_bin(length: int) -> str:
 def collect_errors(
     happy_vcf: str | Path,
     strata: dict[str, IntervalIndex] | None = None,
+    pass_only: bool = True,
 ) -> pd.DataFrame:
     """Return one row per FP or FN record in a hap.py output VCF.
 
@@ -54,14 +87,21 @@ def collect_errors(
         happy_vcf: ``<prefix>.vcf.gz`` written by hap.py.
         strata: Optional mapping of stratification name to interval index; each becomes a
             boolean column.
+        pass_only: Treat filtered query calls as absent (see module docstring).
 
     """
     strata = strata or {}
     rows = []
     for rec in iter_vcf(happy_vcf):
+        filtered = pass_only and not _is_pass(rec.filters)
         for side in ("TRUTH", "QUERY"):
             s = rec.samples.get(side, {})
             decision = s.get("BD", ".")
+            if filtered and side == "QUERY":
+                continue
+            kind = None
+            if filtered and side == "TRUTH" and decision in ("TP", "FN"):
+                decision, kind = "FN", "FN_filtered"
             if decision not in ERROR_CLASSES:
                 continue
             gt = s.get("GT", ".")
@@ -81,7 +121,7 @@ def collect_errors(
                 "indel_len": indel_length(rec.ref, alt),
                 "qq": s.get("QQ", "."),
             }
-            row["kind"] = _error_kind(decision, row["match"])
+            row["kind"] = kind or _error_kind(decision, row["match"])
             row["size_bin"] = size_bin(row["indel_len"])
             for name, index in strata.items():
                 row[name] = index.contains(rec.chrom, rec.pos)
