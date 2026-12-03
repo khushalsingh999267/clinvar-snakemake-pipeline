@@ -28,10 +28,10 @@ truth:
   label: "HG002 NISTv4.2.1 (GRCh38)"
   vcf:
     source: https://giab.s3.amazonaws.com/release/AshkenazimTrio/HG002_NA24385_son/NISTv4.2.1/GRCh38/HG002_GRCh38_1_22_v4.2.1_benchmark.vcf.gz
-    md5: null
+    md5: dc750b3807d4af1f7ffec852e9c2f771  # computed on first download
   bed:
     source: https://giab.s3.amazonaws.com/release/AshkenazimTrio/HG002_NA24385_son/NISTv4.2.1/GRCh38/HG002_GRCh38_1_22_v4.2.1_benchmark_noinconsistent.bed
-    md5: null
+    md5: 97265e922a97c69a0391cf3f92a89b8b  # computed on first download
 
 # GIAB genome stratifications v3.6 (GRCh38). md5 values from GRCh38-genome-stratifications-md5s.txt.
 stratifications:
@@ -52,7 +52,7 @@ stratifications:
 clinvar:
   # Dated weekly archive (stable path) rather than the moving clinvar.vcf.gz symlink.
   source: https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/archive_2.0/2026/clinvar_20261122.vcf.gz
-  md5: null
+  md5: 540346003685c8bb4e89577f9b905aa6  # computed on first download
   contig: "20"  # ClinVar uses Ensembl-style contig names
 
 annotation:
@@ -60,7 +60,7 @@ annotation:
   # multi-GB prebuilt SnpEff GRCh38 database is never downloaded.
   gtf:
     source: https://ftp.ensembl.org/pub/release-116/gtf/homo_sapiens/Homo_sapiens.GRCh38.116.chr.gtf.gz
-    md5: null
+    md5: 303c328c550765475caa06f641a6e6b4  # computed on first download
   gtf_contig: "20"
   snpeff_genome: GRCh38_chr20_ens116
 

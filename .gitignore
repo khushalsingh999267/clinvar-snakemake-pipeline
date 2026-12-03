@@ -5,6 +5,7 @@
 !/data/README.md
 .test/results/
 .test/resources/
+.test/*.log
 *.bam
 *.bai
 *.cram
