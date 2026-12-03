@@ -1,0 +1,11 @@
+aa088ad3c7470796d23aa720f8f6290f  clinvar.vcf.gz
+447580cb2c5f38a3301711e0f1e66271  confident.bed
+19dea1db890b2664eb3db85565bb3990  genes.gtf.gz
+1f3771f8bb4f9982e9fe7e4fa445c695  reads_R1.fastq.gz
+46a216fcd3fe8638348202d518d697a8  reads_R2.fastq.gz
+0020f2bfa684c989b8b37c5500bbd082  ref.fa.gz
+01e783efeb40d9a8d80d72d4c8983438  strat_GRCh38_AllTandemRepeatsandHomopolymers_slop5.bed.gz
+8f17b79a058f7ece55458f878d8fa1dc  strat_GRCh38_alldifficultregions.bed.gz
+e487e65e4d77b258568b00bdbe077f1a  strat_GRCh38_lowmappabilityall.bed.gz
+26a30ff856adfdfc6c71013a4033f831  strat_GRCh38_notinalldifficultregions.bed.gz
+123533b3f1c2f4b7154ced8792c6d7df  truth.vcf.gz
