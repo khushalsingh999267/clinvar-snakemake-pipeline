@@ -119,14 +119,18 @@ rule stratification_tsv:
 
 
 rule clinvar:
-    """Subset ClinVar to the contig, rename it to UCSC style and left-normalise against the ref."""
+    """Subset ClinVar to the contig, rename it to UCSC style and left-normalise against the ref.
+
+    ClinVar VCFs carry no ##contig lines, so `bcftools annotate --rename-chrs` cannot be used;
+    the contig is renamed in a text step that also adds the ##contig header from the .fai.
+    """
     input:
         vcf=f"{RES}/downloads/clinvar.vcf.gz",
         fa=f"{RES}/ref/ref.fa",
+        fai=f"{RES}/ref/ref.fa.fai",
     output:
         vcf=f"{RES}/clinvar/clinvar.vcf.gz",
         tbi=f"{RES}/clinvar/clinvar.vcf.gz.tbi",
-        chrmap=f"{RES}/clinvar/chrmap.txt",
     params:
         src=config["clinvar"]["contig"],
         contig=CONTIG,
@@ -135,9 +139,11 @@ rule clinvar:
     conda:
         f"{ENVS}/bcftools.yaml"
     shell:
-        "(printf '%s\\t%s\\n' {params.src} {params.contig} > {output.chrmap} "
-        "&& bcftools view -t {params.src} {input.vcf} -Ou "
-        "| bcftools annotate --rename-chrs {output.chrmap} -Ou "
+        "(gzip -cd {input.vcf} "
+        "| awk -v s={params.src} -v c={params.contig} "
+        "-v len=$(awk -v c={params.contig} '$1==c{{print $2}}' {input.fai}) "
+        "'BEGIN{{OFS=\"\t\"}} /^#CHROM/{{print \"##contig=<ID=\" c \",length=\" len \">\"}} "
+        "/^#/{{print; next}} $1==s{{$1=c; print}}' "
         "| bcftools norm -f {input.fa} -c x -m -any -Ou "
         "| bcftools sort -Oz -o {output.vcf} --write-index=tbi) 2> {log}"
 
