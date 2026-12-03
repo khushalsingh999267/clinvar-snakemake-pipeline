@@ -188,7 +188,7 @@ Host: Intel Core i5-1145G7 (4 cores / 8 threads), WSL2 Ubuntu with 15 GB RAM, `-
 | Full pipeline, inputs already downloaded | **26 min 50 s** | `make run`; align -> call x2 -> hap.py x2 -> annotate -> report (44 jobs); includes the Ensembl GTF download and SnpEff DB build |
 | Streaming chr20 reads from the GIAB BAM | 6 min 29 s | `fetch_reads`, S3 mirror |
 | All downloads (first run) | 1 h 53 min | dominated by ClinVar (201 MB) from the NCBI FTP server at about 30 KB/s; reads and truth files (S3 mirror) finished within 12 min and the NCBI stratifications within 17 min |
-| Tiny test dataset end to end | 23 s | `make test-run`, conda envs already built |
+| Tiny test dataset end to end | 35 s | `make test-run`, conda envs already built (34.6 s measured) |
 
 Per rule (Snakemake `benchmark:` files, summed over scatter jobs):
 

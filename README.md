@@ -103,7 +103,7 @@ Host: Intel i5-1145G7, 4 cores / 8 threads, WSL2 with 15 GB RAM, `CORES=8`.
 | Full pipeline, inputs downloaded | 26 min 50 s (GATK HaplotypeCaller: 53 min of job time over 8 parallel chunks) |
 | Read streaming from GIAB | 6 min 29 s |
 | First-time downloads | 1 h 53 min, almost all of it ClinVar from NCBI FTP at about 30 KB/s; this varies by network |
-| Tiny test run | 23 s (after conda environments exist) |
+| Tiny test run | 35 s locally (after conda environments exist); 2 min 43 s on GitHub Actions including environment setup |
 | Peak RAM | 2.74 GB (alignment job) |
 | Disk | results 1.2 GB + resources 1.2 GB + conda envs 4.0 GB |
 
