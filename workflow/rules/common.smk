@@ -16,7 +16,13 @@ ENVS = str(Path(workflow.basedir) / "envs")
 LOGS = f"{OUT}/logs"
 BENCH = f"{OUT}/benchmarks"
 PY = f"PYTHONPATH={SRC} python -m cvpipe.cli"
-STRATA = list(config.get("stratifications", {}).get("sets", {}) or {})
+# `use` (a list) picks the active sets. Snakemake deep-merges --configfile over the default
+# config, so a dict of sets alone cannot remove entries; lists are replaced, not merged.
+_STRAT = config.get("stratifications", {}) or {}
+STRATA = list(_STRAT.get("use") or _STRAT.get("sets", {}) or {})
+_missing = set(STRATA) - set(_STRAT.get("sets", {}) or {})
+if _missing:
+    raise ValueError(f"stratifications.use names undefined sets: {sorted(_missing)}")
 GNOMAD = bool(config.get("gnomad", {}).get("enabled", False))
 
 if PRIMARY not in CALLERS:

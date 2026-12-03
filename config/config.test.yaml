@@ -23,6 +23,7 @@ truth:
 
 stratifications:
   base: ""
+  use: [all_difficult, not_in_all_difficult, low_mappability, tandem_repeats_homopolymers]
   sets:
     all_difficult: {path: .test/data/strat_GRCh38_alldifficultregions.bed.gz, md5: null}
     not_in_all_difficult: {path: .test/data/strat_GRCh38_notinalldifficultregions.bed.gz, md5: null}

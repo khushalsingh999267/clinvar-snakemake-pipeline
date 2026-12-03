@@ -35,6 +35,9 @@ truth:
 
 # GIAB genome stratifications v3.6 (GRCh38). md5 values from GRCh38-genome-stratifications-md5s.txt.
 stratifications:
+  # Sets benchmarked (by key below); a list so an override config replaces it outright.
+  use: [all_difficult, not_in_all_difficult, low_mappability, segdups, tandem_repeats_homopolymers,
+        homopolymers_ge7bp, gc_lt15, gc_75to80]
   base: https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/genome-stratifications/v3.6/GRCh38@all
   sets:
     all_difficult: {path: Union/GRCh38_alldifficultregions.bed.gz, md5: 55a6b84934fcea76eebf38fd94503f9b}
