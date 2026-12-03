@@ -14,6 +14,9 @@ laptop. It runs on GIAB sample **HG002** (chromosome 20, GRCh38, ~12x):
 * transparent rule-based prioritisation
 * a single HTML report
 
+New to genomics? [`docs/GUIDE.md`](docs/GUIDE.md) explains the biology, every step and tool
+choice, and the results from scratch.
+
 > **Not for clinical use.** The prioritisation is a rule-based triage filter inspired by
 > ACMG/AMP evidence codes. It is not an ACMG classification and has no clinical validity.
 > See [Limitations](#limitations).
@@ -171,7 +174,7 @@ workflow/          Snakefile, rules/*.smk, envs/*.yaml, scripts/
 src/cvpipe/        VCF parsing, metrics, error analysis, prioritisation, QC parsers, report
 tests/             pytest unit tests
 scripts/           test-data builder, timed full run, error-evidence script
-docs/              METHODS.md, RESULTS.md, SCALING.md, dag.png/svg
+docs/              GUIDE.md, METHODS.md, RESULTS.md, SCALING.md, dag.png/svg
 data/README.md     data provenance (data themselves are not committed)
 .test/             tiny committed test dataset
 ```
