@@ -9,10 +9,10 @@ are pinned in `workflow/envs/*.yaml`, and data sources, versions and checksums a
 | Input | Source | Processing |
 |---|---|---|
 | Reference | UCSC hg38 `chr20.fa.gz` (sequence identical to GRCh38 chr20) | decompressed; `samtools faidx`, `samtools dict`, `bwa-mem2 index` |
-| Reads | GIAB HG002 Illumina HiSeq 2x250 bp, novoalign GRCh38 BAM | chr20 streamed over HTTPS with `samtools view` (the 131 GB BAM is never downloaded), read pairs subsampled by name hash (`-s 42.172`, about 70x down to 12x), secondary/supplementary records dropped, then `samtools collate` + `samtools fastq` back to paired FASTQ |
+| Reads | GIAB HG002 Illumina HiSeq 2x250 bp, novoalign GRCh38 BAM | chr20 streamed over HTTPS from GIAB's AWS mirror with `samtools view` (the 131 GB BAM is never downloaded), read pairs subsampled by name hash (`-s 42.172`, about 70x down to a measured 11.8x mean depth), secondary/supplementary records dropped, then `samtools collate` + `samtools fastq` back to paired FASTQ |
 | Truth set | GIAB HG002 NISTv4.2.1 GRCh38 benchmark VCF + `noinconsistent` BED | restricted to chr20 |
 | Stratifications | GIAB genome-stratifications v3.6 GRCh38 | 8 BEDs restricted to chr20 (all-difficult, not-in-all-difficult, low mappability, segmental duplications, tandem repeats + homopolymers, homopolymers >= 7 bp, GC < 15 %, GC 75-80 %) |
-| ClinVar | NCBI ClinVar weekly VCF, dated archive `clinvar_20261122.vcf.gz` | contig `20` renamed to `chr20`, multi-allelics split, left-normalised against the reference (`bcftools norm -c x` drops records whose REF does not match) |
+| ClinVar | NCBI ClinVar weekly VCF, dated archive `clinvar_20261122.vcf.gz` | contig `20` renamed to `chr20` in a text step (the ClinVar VCF has no `##contig` lines, so `bcftools annotate --rename-chrs` cannot be used), multi-allelics split, left-normalised against the reference (`bcftools norm -c x` drops records whose REF does not match) |
 | Gene models | Ensembl release 116 GTF | chromosome 20 only, used to build a local SnpEff database |
 | gnomAD | gnomAD v4.1 genomes chr20 sites VCF (11.8 GB) | never downloaded; queried remotely by tabix at candidate sites only (see 6) |
 
@@ -56,7 +56,8 @@ left-normalised (`bcftools norm -m -any`). Exact duplicates at chunk boundaries 
 ## 5. Benchmarking
 
 `hap.py` 0.3.15 (the GA4GH reference implementation, default `xcmp` engine) compares each
-caller's VCF with the GIAB truth set inside the confident BED, using the stratification BEDs.
+caller's VCF with the GIAB truth set inside the confident BED, using the stratification BEDs listed in `stratifications.use` (a list, so an override config such
+as the test config replaces it rather than merging with it).
 Recall = TP_truth / (TP_truth + FN). Precision = TP_query / (TP_query + FP). Query calls outside
 the confident regions are counted as UNK, not FP. The README reports the `PASS` rows.
 
@@ -67,9 +68,13 @@ in how complex variants are represented.
 ### Error analysis
 
 `cvpipe errors` reads the hap.py output VCF (`BD`/`BK`/`BVT`/`BLT` tags) and puts each FP and FN
-into one of these classes:
+into one of these classes. It works on PASS calls only, so its totals equal the `PASS` rows of
+the hap.py summary: hap.py copies the query FILTER into its output, filtered query records
+are dropped, and a truth variant whose only match is a filtered call becomes `FN_filtered`.
 
 * `FN_not_called`: the truth variant is absent from the query.
+* `FN_filtered`: the variant was called but the call was removed by the caller's filter
+  (bcftools `LowQual`, GATK hard filters).
 * `FP_no_truth_variant`: the call has no counterpart in the truth set.
 * `*_genotype_or_allele_mismatch` (`BK=am/gm`): the site is found but the genotype or allele
   is wrong (for example a het called as hom-alt, or the wrong indel length).
@@ -139,6 +144,10 @@ A variant is never prioritised if FILTER is not PASS, or QUAL < 30, DP < 8 or GQ
   evidence review.
 * AF is only looked up for candidate sites, and gnomAD coverage gaps can make a common
   variant look "rare".
+* No allele-balance check: a het call supported by 2 of 9 reads passes the QC gate. On this
+  run that let three false-positive frameshifts into Tier 2 (see `docs/RESULTS.md`). I have
+  not added a VAF filter, because choosing its threshold on the same benchmark sample would
+  overfit; it should be set on a separate validation sample.
 * HG002 is a healthy reference individual, so tier 1 and 2 calls are expected to be few. Any
   that appear are most likely carrier, low-penetrance or mis-annotated variants, not
   diagnostic findings.
@@ -148,5 +157,8 @@ A variant is never prioritised if FILTER is not PASS, or QUAL < 30, DP < 8 or GQ
 `workflow/scripts/make_report.py` calls `cvpipe.report.render_report`, which builds a single
 self-contained HTML file (Jinja2 template, matplotlib figures embedded as base64). It contains
 QC, the benchmark tables and plots, stratified performance, the variant type breakdown, the
-prioritised shortlist and the FP/FN analysis. `cvpipe runlog` turns the per-rule Snakemake
+prioritised shortlist and the FP/FN analysis. Because the sample is a GIAB reference, each
+shortlisted call is also looked up in the primary caller's hap.py output and labelled TP, FP
+or "outside confident regions" (`giab_status`), which shows how far the triage list can be
+trusted without orthogonal confirmation. `cvpipe runlog` turns the per-rule Snakemake
 `benchmark:` files into a table of wall time and peak RSS.
