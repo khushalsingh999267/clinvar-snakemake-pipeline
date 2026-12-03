@@ -10,6 +10,7 @@ rule snpeff:
         db=f"{RES}/snpeff/data/{GENOME}/snpEffectPredictor.bin",
     output:
         vcf=temp(f"{OUT}/annotate/{{caller}}/snpeff.vcf.gz"),
+        tbi=temp(f"{OUT}/annotate/{{caller}}/snpeff.vcf.gz.tbi"),
         csv=f"{OUT}/qc/snpeff/{{caller}}.snpeff.csv",
         html=f"{OUT}/qc/snpeff/{{caller}}.snpeff.html",
     log:
@@ -20,12 +21,14 @@ rule snpeff:
         f"{ENVS}/snpeff.yaml"
     shell:
         "(snpEff -Xmx4g ann -c {input.config} -csvStats {output.csv} -stats {output.html} "
-        "-hgvs -canon {GENOME} {input.vcf} | bgzip -c > {output.vcf}) 2> {log}"
+        "-hgvs -canon {GENOME} {input.vcf} | bgzip -c > {output.vcf} "
+        "&& tabix -p vcf {output.vcf}) 2> {log}"
 
 
 rule clinvar_annotate:
     input:
         vcf=rules.snpeff.output.vcf,
+        vcf_tbi=rules.snpeff.output.tbi,
         clinvar=f"{RES}/clinvar/clinvar.vcf.gz",
         tbi=f"{RES}/clinvar/clinvar.vcf.gz.tbi",
     output:
