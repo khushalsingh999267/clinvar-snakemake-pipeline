@@ -11,6 +11,7 @@ import pandas as pd
 from jinja2 import Environment, PackageLoader, select_autoescape
 
 from cvpipe import plots
+from cvpipe.errors import benchmark_status
 from cvpipe.metrics import headline_table, load_happy_extended, load_happy_summary
 from cvpipe.prioritise import TIER_LABELS
 from cvpipe.qc import (
@@ -49,6 +50,7 @@ class ReportInputs:
     callers: dict[str, CallerInputs]
     env_dir: str
     settings: dict[str, str] = field(default_factory=dict)
+    primary_happy_vcf: str | None = None
 
 
 def pinned_versions(env_dir: str | Path) -> pd.DataFrame:
@@ -135,7 +137,7 @@ def build_context(inp: ReportInputs) -> dict[str, object]:
     summary = pd.concat(summaries, ignore_index=True)
     headline = headline_table(summary, "PASS")
     strat = pd.concat(extended, ignore_index=True)
-    strat = strat[strat["subset"] != "*"]
+    strat = strat[(strat["subset"] != "*") & ~strat["subset"].str.startswith("TS_")]
     counts = pd.concat(type_counts, ignore_index=True)
 
     primary_vars = pd.read_csv(inp.callers[inp.primary_caller].variants, sep="\t",
@@ -155,7 +157,16 @@ def build_context(inp: ReportInputs) -> dict[str, object]:
     shortlist = prio[prio["tier"] <= 3][
         ["tier", "chrom", "pos", "ref", "alt", "zygosity", "gene", "effect", "hgvs_p",
          "clnsig", "clnrevstat", "pop_af", "evidence"]
-    ]  # fmt: skip
+    ].copy()  # fmt: skip
+    if inp.primary_happy_vcf and not shortlist.empty:
+        sites = set(zip(shortlist["chrom"], shortlist["pos"].astype(int), strict=True))
+        status = benchmark_status(inp.primary_happy_vcf, sites)
+        shortlist["giab_status"] = [
+            status.get((c, int(p)), "not scored")
+            for c, p in zip(shortlist["chrom"], shortlist["pos"], strict=True)
+        ]
+    shortlist["pop_af"] = shortlist["pop_af"].map(lambda v: "" if pd.isna(v) else f"{v:.2e}")
+    shortlist = shortlist.fillna("")
 
     figures = {
         "benchmark": plots.benchmark_dots(headline),

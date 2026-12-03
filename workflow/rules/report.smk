@@ -33,6 +33,7 @@ rule report:
         bstats=expand(f"{OUT}/qc/bcftools/{{caller}}.stats.txt", caller=CALLERS),
         errors=expand(f"{OUT}/benchmark/{{caller}}/errors.by_stratum.tsv", caller=CALLERS),
         prioritised=f"{OUT}/prioritise/{PRIMARY}/prioritised.tsv",
+        primary_happy=f"{OUT}/benchmark/{PRIMARY}/happy.vcf.gz",
     output:
         f"{OUT}/report/report.html",
     params:

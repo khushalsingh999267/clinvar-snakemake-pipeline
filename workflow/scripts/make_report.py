@@ -29,6 +29,7 @@ inputs = ReportInputs(
     callers=callers,
     env_dir=snakemake.params.env_dir,
     settings=dict(snakemake.params.settings),
+    primary_happy_vcf=snakemake.input.primary_happy,
 )
 
 with open(snakemake.log[0], "w") as log:

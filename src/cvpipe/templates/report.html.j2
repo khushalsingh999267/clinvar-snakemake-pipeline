@@ -102,6 +102,9 @@
   <div><h3>ClinVar matches ({{ n_clinvar }})</h3><div class="scroll">{{ clinvar_sig|safe }}</div></div>
 </div>
 <h3>Shortlist: tiers 1-3 ({{ n_shortlist }} variants{% if n_shortlist > 200 %}, first 200 shown{% endif %})</h3>
+<p class="muted">For a GIAB sample the shortlist can be checked against truth: <code>giab_status</code>
+  is how hap.py scored each call (TP, FP, or outside the confident regions where it cannot be scored).
+  In a real sample this column does not exist, which is why tiered calls need orthogonal confirmation.</p>
 <div class="scroll">{{ shortlist|safe }}</div>
 
 <h2 id="errors">False positive / false negative analysis</h2>
