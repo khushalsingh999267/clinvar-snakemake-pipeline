@@ -13,7 +13,8 @@ env:  ## Create the driver conda environment (cvsm)
 lint:  ## Ruff lint + format check, Snakemake lint
 	ruff check src tests workflow/scripts scripts
 	ruff format --check src tests workflow/scripts scripts
-	-snakemake --lint --configfile config/config.test.yaml  # advisory
+	snakemake --lint --configfile config/config.test.yaml
+	snakemake --lint --configfile config/config.yaml
 
 test:  ## Unit tests
 	pytest -q

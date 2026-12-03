@@ -14,8 +14,8 @@ jobs:
   lint-and-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install package and dev tools
@@ -35,28 +35,27 @@ jobs:
       run:
         shell: bash -el {0}
     steps:
-      - uses: actions/checkout@v4
-      - uses: conda-incubator/setup-miniconda@v3
+      - uses: actions/checkout@v7
+      - uses: conda-incubator/setup-miniconda@v4
         with:
           miniforge-version: latest
           environment-file: environment.yml
           activate-environment: cvsm
           conda-remove-defaults: true
       - name: Cache per-rule conda environments
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .snakemake/conda
           key: smk-envs-${{ runner.os }}-${{ hashFiles('workflow/envs/*.yaml') }}
-      - name: Snakemake lint (advisory)
-        # --lint exits non-zero on style suggestions (log directives, params vs globals);
-        # these are reported as a warning rather than failing the build.
+      - name: Snakemake lint (test and full configs)
         run: |
-          snakemake --lint --configfile config/config.test.yaml             || echo "::warning::snakemake --lint reported style suggestions; see this step's log"
+          snakemake --lint --configfile config/config.test.yaml
+          snakemake --lint --configfile config/config.yaml
       - name: Tiny end-to-end run
         run: snakemake --use-conda --conda-frontend conda -c 4 --configfile config/config.test.yaml --printshellcmds
       - name: Upload report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-report
           path: |
