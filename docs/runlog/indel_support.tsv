@@ -1,0 +1,5 @@
+caller	decision	n	median_alt_reads	pct_alt_le2	median_vaf
+gatk	FP	408	2.0	93.63	0.2
+gatk	TP	3164	7.0	4.61	0.67
+bcftools	FP	47	5.0	36.17	0.89
+bcftools	TP	3027	7.0	2.64	0.67

@@ -1,0 +1,11 @@
+type	kind	n
+INDEL	FN_not_called	1937
+INDEL	FN_filtered	793
+INDEL	FN_genotype_or_allele_mismatch	364
+INDEL	FP_genotype_or_allele_mismatch	364
+INDEL	FP_no_truth_variant	332
+SNP	FN_filtered	3381
+SNP	FN_not_called	2798
+SNP	FN_genotype_or_allele_mismatch	404
+SNP	FP_genotype_or_allele_mismatch	404
+SNP	FP_no_truth_variant	354

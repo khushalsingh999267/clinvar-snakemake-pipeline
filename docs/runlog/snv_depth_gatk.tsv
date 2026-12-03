@@ -1,0 +1,5 @@
+kind	n	median_depth	pct_depth_lt6
+FN_filtered	586	9.0	16.0
+FN_genotype_or_allele_mismatch	538	6.0	49.4
+FN_not_called	2890	6.0	40.8
+TP	2817	11.0	4.9
